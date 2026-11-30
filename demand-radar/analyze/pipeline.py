@@ -225,6 +225,9 @@ def main(argv=None):
     else:
         print(f"{len(signals)} signals; extracting with {llm.name} …", flush=True)
         pains, errors = extract(llm, signals, workers=args.workers)
+        for p in pains:  # keep when and where each need was posted, for trends
+            sig = signals[p["signal_id"]]
+            p["posted_at"], p["source"] = sig.get("posted_at"), sig["source"]
         # checkpoint: extraction is the expensive step, keep it even if a later step fails
         pains_path.write_text("".join(json.dumps(p, ensure_ascii=False) + "\n" for p in pains), encoding="utf-8")
         print(f"{len(pains)} pain points ({len(errors)} failed batches) -> {pains_path}", flush=True)
