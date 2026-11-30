@@ -1,0 +1,374 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .dr { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .dr h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .dr h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; text-wrap: balance; }
+  .dr-lede { font-size: var(--cds-font-size-body); margin: var(--cds-gap-sm) 0 0; max-width: 68ch; line-height: 1.5; }
+  .dr-lede b { font-weight: var(--cds-font-weight-medium); }
+  .dr-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 0; max-width: 72ch; line-height: 1.45; }
+  .dr-section { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .dr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+  .dr-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+  .dr-tile-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); letter-spacing: .02em; }
+  .dr-tile-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .dr-tile-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .dr-bars { display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-height: 12rem; }
+  .dr-bar-row { display: grid; grid-template-columns: minmax(9rem, 2fr) 3fr 2.5rem; align-items: center; gap: var(--cds-gap-md); }
+  .dr-bar-name { min-width: 0; line-height: 1.3; }
+  .dr-bar-sub { display: block; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .dr-bar-track { height: .75rem; background: var(--color-panel); border-radius: var(--cds-radius); overflow: hidden; }
+  .dr-bar-fill { height: 100%; border-radius: var(--cds-radius); }
+  .dr-bar-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+  .dr-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-lg); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .dr-legend span { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
+  .dr-swatch { width: .7rem; height: .7rem; border-radius: 2px; display: inline-block; }
+  .dr-tablewrap { overflow-x: auto; }
+  .dr-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 34rem; }
+  .dr-table th { text-align: left; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .dr-table td { padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .dr-table .num { text-align: right; }
+  .dr-score { display: flex; align-items: center; gap: var(--cds-gap-sm); }
+  .dr-score-track { flex: 1; min-width: 3rem; height: .4rem; background: var(--color-panel); border-radius: var(--cds-radius); overflow: hidden; }
+  .dr-score-fill { height: 100%; }
+  .dr-up { color: var(--color-ok); } .dr-down { color: var(--color-bad); } .dr-flat { color: var(--color-fg-muted); }
+  .dr-post { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-left: var(--cds-gap-xs); white-space: nowrap; }
+  .dr-chart { position: relative; min-height: 16rem; }
+  .dr-chart svg { display: block; width: 100%; overflow: visible; }
+  .dr-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .dr-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+  .dr-tip b { font-weight: var(--cds-font-weight-medium); }
+  .dr-failed { color: var(--color-bad); }
+  .dr details { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.5; }
+  .dr details summary { cursor: pointer; color: var(--color-fg); }
+  .dr details p { max-width: 72ch; }
+  @media (max-width: 520px) { .dr-bar-row { grid-template-columns: 1fr 2.5rem; } .dr-bar-track { grid-column: 1 / -1; grid-row: 2; } }
+</style>
+
+<div class="dr">
+  <header id="top">
+    <h1 id="title">Demand Radar</h1>
+    <p class="dr-lede" id="takeaway"><b data-draw="lede-top" class="dash-skeleton" data-source="popular" data-field="product" data-row="0">—</b> is the most-mentioned buying need, with <b data-draw="lede-top-n" class="dash-skeleton" data-source="popular" data-field="mentions" data-row="0">—</b> mentions. The highest-scoring opportunity is <b data-draw="lede-best" class="dash-skeleton" data-source="ranking" data-field="title" data-row="0">—</b>, at <b data-draw="lede-best-score" class="dash-skeleton" data-source="ranking" data-field="score" data-row="0">—</b> out of 100.</p>
+    <p class="dr-note" id="scope">Public posts from Reddit (8 Canadian and buying-advice communities), Stack Exchange and Google autocomplete for Canada, collected daily and analyzed by an AI model. Analysis of <span data-draw="k-analysis" class="dash-skeleton" data-source="summary" data-field="analysis" data-row="0">—</span>.</p>
+  </header>
+
+  <section class="dr-tiles" id="totals" aria-label="Totals">
+    <div class="dr-tile" id="tile-signals">
+      <span class="dr-tile-label">Posts analyzed</span>
+      <span class="dr-tile-value dash-skeleton" data-draw="k-signals" data-source="summary" data-field="signals" data-row="0">—</span>
+      <span class="dr-tile-sub">after removing duplicates</span>
+    </div>
+    <div class="dr-tile" id="tile-needs">
+      <span class="dr-tile-label">Buying needs found</span>
+      <span class="dr-tile-value dash-skeleton" data-draw="k-needs" data-source="summary" data-field="buying_needs" data-row="0">—</span>
+      <span class="dr-tile-sub">posts asking for a product</span>
+    </div>
+    <div class="dr-tile" id="tile-categories">
+      <span class="dr-tile-label">Product categories</span>
+      <span class="dr-tile-value dash-skeleton" data-draw="k-categories" data-source="summary" data-field="categories" data-row="0">—</span>
+      <span class="dr-tile-sub">similar needs grouped</span>
+    </div>
+    <div class="dr-tile" id="tile-days">
+      <span class="dr-tile-label">Days collected</span>
+      <span class="dr-tile-value dash-skeleton" data-draw="k-days" data-source="summary" data-field="collection_days" data-row="0">—</span>
+      <span class="dr-tile-sub">posts from <span data-draw="k-first" data-source="summary" data-field="first_post" data-row="0">—</span> to <span data-draw="k-last" data-source="summary" data-field="last_post" data-row="0">—</span></span>
+    </div>
+  </section>
+
+  <section class="dr-section" id="popular">
+    <div>
+      <h2 id="popular-title">Most mentioned products</h2>
+      <p class="dr-note">Distinct posts and comments asking for each kind of product, over all data so far. Grey bars were too large, heavy or regulated to score as opportunities.</p>
+    </div>
+    <div class="dr-bars" data-draw="popular-chart" data-source="popular" data-fetchpriority="high"></div>
+  </section>
+
+  <section class="dr-section" id="ranking">
+    <div>
+      <h2 id="ranking-title">Opportunity ranking</h2>
+      <p class="dr-note">Score out of 100, weighted demand 30%, margin 25%, gap in current products 20%, shipping ease 15%, regulatory ease 10%. Intent runs from 1 (vague complaint) to 5 (ready to pay). Change is the move in rank since the previous analysis; — means the category was not in the previous top 25 under the same name (groupings shift between analyses).</p>
+    </div>
+    <div class="dr-tablewrap">
+      <table class="dr-table" data-source="ranking" data-row-key="cluster">
+        <thead>
+          <tr>
+            <th data-field="rank" class="num">#</th>
+            <th data-field="title">Opportunity</th>
+            <th data-field="score">Score</th>
+            <th data-field="mentions" class="num">Mentions</th>
+            <th data-field="intent" class="num">Intent</th>
+            <th data-field="price_cad">Target price (CAD)</th>
+            <th data-field="change" class="num">Change</th>
+          </tr>
+        </thead>
+        <tbody data-draw="ranking-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="dr-section" id="trend">
+    <div>
+      <h2 id="trend-title">Weekly mentions of the five most-mentioned products</h2>
+      <p class="dr-note">By the week each post was written (weeks start Monday). The current week is still filling in.</p>
+    </div>
+    <div class="dr-chart" data-draw="trend-chart" data-source="trend"></div>
+    <div class="dr-legend" data-draw="trend-legend" data-source="trend"></div>
+  </section>
+
+  <section class="dr-section" id="collection">
+    <div>
+      <h2 id="collection-title">Rows collected per day</h2>
+      <p class="dr-note">Each daily run looks back two days, so consecutive days overlap; duplicates are removed before analysis.</p>
+    </div>
+    <div class="dr-chart" data-draw="collection-chart" data-source="collection"></div>
+    <div class="dr-legend" data-draw="collection-legend" data-source="collection"></div>
+  </section>
+
+  <details id="method">
+    <summary>How these numbers are made</summary>
+    <p>Every night a collector reads new public posts and comments from r/Calgary, r/Alberta, r/PersonalFinanceCanada, r/BuyCanadian, r/CampingandHiking, r/dogs, r/HomeImprovement and r/BuyItForLife (through the Arctic Shift archive), questions from four Stack Exchange sites, and Google search suggestions for Canada. Only posts that match buying phrases such as "recommend" or "looking for" are kept. Usernames are never stored.</p>
+    <p>An AI model reads each post, decides whether it asks for a physical product, and names the need. Needs that mean the same thing are grouped into categories. The 25 categories with the most and strongest mentions are scored from 0 to 10 on demand, margin, gap, shipping ease and regulatory ease; the weights above turn those into the score out of 100. Category groupings can shift between analyses, so similar names should be read together.</p>
+    <p>Counts are still small: most categories have fewer than ten mentions, so one or two posts can change the order. Very few needs are explicitly from Calgary.</p>
+  </details>
+</div>
+
+<script>
+(function () {
+  const fmtInt = d3.format(',');
+  const fmtScore = d3.format('.1f');
+  const parseDay = d3.utcParse('%Y-%m-%d');
+  const fmtDay = d3.utcFormat('%b %-d');
+  const SOURCE_NAMES = { arctic_shift: 'Reddit', stackexchange: 'Stack Exchange', autocomplete: 'Google autocomplete' };
+
+  function settle(el, s) { if (s.status !== 'loading') el.classList.remove('dash-skeleton'); }
+  function failed(el, what) {
+    const p = document.createElement('p');
+    p.className = 'dr-note dr-failed';
+    p.textContent = 'Could not load ' + what + '.';
+    el.replaceChildren(p);
+  }
+  function word(name, id, f) {
+    dash.draw(name, (el) => {
+      const s = dash.data(id);
+      settle(el, s);
+      if (s.status !== 'ok' || !s.data.length) { el.textContent = s.status === 'error' ? 'unavailable' : '—'; return; }
+      el.textContent = f(s.data[0]);
+    });
+  }
+  const day = (v) => (v ? fmtDay(parseDay(v.slice(0, 10))) : '—');
+
+  word('lede-top', 'popular', (r) => r.product);
+  word('lede-top-n', 'popular', (r) => fmtInt(r.mentions));
+  word('lede-best', 'ranking', (r) => r.title);
+  word('lede-best-score', 'ranking', (r) => fmtScore(r.score));
+  word('k-analysis', 'summary', (r) => day(r.analysis));
+  word('k-signals', 'summary', (r) => fmtInt(r.signals));
+  word('k-needs', 'summary', (r) => fmtInt(r.buying_needs));
+  word('k-categories', 'summary', (r) => fmtInt(r.categories));
+  word('k-days', 'summary', (r) => fmtInt(r.collection_days));
+  word('k-first', 'summary', (r) => day(r.first_post));
+  word('k-last', 'summary', (r) => day(r.last_post));
+
+  function mark(el, source, field, key, value) {
+    el.dataset.source = source;
+    el.dataset.field = field;
+    el.dataset.where = key + '=' + encodeURIComponent(value);
+    return el;
+  }
+  function span(cls, text) { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = text; return e; }
+
+  dash.draw('popular-chart', (el) => {
+    const s = dash.data('popular');
+    if (s.status === 'error') return failed(el, 'the product counts');
+    if (s.status !== 'ok') { el.replaceChildren(); return; }
+    const max = d3.max(s.data, (d) => +d.mentions) || 1;
+    el.replaceChildren(...s.data.map((d) => {
+      const row = document.createElement('div');
+      row.className = 'dr-bar-row';
+      const name = document.createElement('div');
+      name.className = 'dr-bar-name';
+      name.append(mark(span('', d.product), 'popular', 'product', 'cluster', d.cluster));
+      const sub = span('dr-bar-sub', '');
+      sub.append('intent ', mark(span('', d3.format('.1f')(d.intent)), 'popular', 'intent', 'cluster', d.cluster));
+      if (+d.local > 0) sub.append(' · ', mark(span('', fmtInt(d.local)), 'popular', 'local', 'cluster', d.cluster), ' from Calgary or Alberta');
+      if (!d.scored) sub.append(' · not scored');
+      name.append(sub);
+      const track = document.createElement('div');
+      track.className = 'dr-bar-track';
+      const fill = document.createElement('div');
+      fill.className = 'dr-bar-fill';
+      fill.style.width = (100 * d.mentions / max) + '%';
+      fill.style.background = d.scored ? dash.colors[0] : 'var(--cds-chart-muted)';
+      track.append(fill);
+      const val = mark(span('dr-bar-value', fmtInt(d.mentions)), 'popular', 'mentions', 'cluster', d.cluster);
+      row.append(name, track, val);
+      return row;
+    }));
+  });
+
+  dash.draw('ranking-rows', (tbody) => {
+    const s = dash.data('ranking');
+    if (s.status === 'error') {
+      const tr = document.createElement('tr'); const td = document.createElement('td');
+      td.colSpan = 7; td.className = 'dr-failed'; td.textContent = 'Could not load the opportunity ranking.';
+      tr.append(td); tbody.replaceChildren(tr); return;
+    }
+    if (s.status !== 'ok') { tbody.replaceChildren(); return; }
+    tbody.replaceChildren(...s.data.map((d) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(d.cluster);
+      const td = (cls) => { const c = document.createElement('td'); if (cls) c.className = cls; tr.append(c); return c; };
+      td('num').textContent = d.rank;
+      const t = td();
+      t.append(span('', d.title));
+      if (typeof d.evidence === 'string' && d.evidence.startsWith('https://')) {
+        const a = document.createElement('a');
+        a.href = d.evidence; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'dr-post';
+        a.textContent = 'example post ↗';
+        t.append(a);
+      }
+      const sc = td();
+      const wrap = document.createElement('div'); wrap.className = 'dr-score';
+      const track = document.createElement('div'); track.className = 'dr-score-track';
+      const fill = document.createElement('div'); fill.className = 'dr-score-fill';
+      fill.style.width = Math.max(0, Math.min(100, +d.score)) + '%';
+      fill.style.background = dash.colors[0];
+      track.append(fill);
+      wrap.append(span('', fmtScore(d.score)), track);
+      sc.append(wrap);
+      td('num').textContent = fmtInt(d.mentions);
+      td('num').textContent = d3.format('.1f')(d.intent);
+      td().textContent = d.price_cad;
+      const ch = td('num');
+      if (d.change == null) ch.append(span('dr-flat', '—'));
+      else if (+d.change > 0) ch.append(span('dr-up', '▲' + d.change));
+      else if (+d.change < 0) ch.append(span('dr-down', '▼' + Math.abs(d.change)));
+      else ch.append(span('dr-flat', '–'));
+      return tr;
+    }));
+  });
+
+  function legend(el, items) {
+    el.replaceChildren(...items.map(([label, color]) => {
+      const s = document.createElement('span');
+      const sw = document.createElement('i'); sw.className = 'dr-swatch'; sw.style.background = color;
+      s.append(sw, label);
+      return s;
+    }));
+  }
+  function tip(el) {
+    let t = el.querySelector('.dr-tip');
+    if (!t) { t = document.createElement('div'); t.className = 'dr-tip'; t.hidden = true; el.append(t); }
+    return t;
+  }
+  function placeTip(el, t, x, y, lines) {
+    t.replaceChildren(...lines.map((l, i) => { const d = document.createElement('div'); if (i === 0) { const b = document.createElement('b'); b.textContent = l; d.append(b); } else d.textContent = l; return d; }));
+    t.hidden = false;
+    const w = t.offsetWidth, W = el.clientWidth;
+    t.style.left = Math.max(0, Math.min(W - w, x - w / 2)) + 'px';
+    t.style.top = Math.max(0, y - t.offsetHeight - 10) + 'px';
+  }
+
+  function trendSeries(rows) {
+    const products = [...new Set(rows.map((r) => r.product))];
+    return products.map((p, i) => ({ product: p, color: dash.colors[i % dash.colors.length],
+      points: rows.filter((r) => r.product === p).map((r) => ({ week: parseDay(r.week), mentions: +r.mentions, raw: r }))
+        .sort((a, b) => a.week - b.week) }));
+  }
+
+  dash.draw('trend-legend', (el) => {
+    const s = dash.data('trend');
+    if (s.status !== 'ok') { el.replaceChildren(); return; }
+    legend(el, trendSeries(s.data).map((x) => [x.product, x.color]));
+  });
+
+  dash.draw('trend-chart', (el) => {
+    const s = dash.data('trend');
+    if (s.status === 'error') return failed(el, 'the weekly trend');
+    if (s.status !== 'ok' || !s.data.length) { el.replaceChildren(); return; }
+    const series = trendSeries(s.data);
+    const W = el.clientWidth || 600, H = 260;
+    const weeks = [...new Set(s.data.map((r) => r.week))].sort().map(parseDay);
+    const ymax = d3.max(s.data, (r) => +r.mentions) || 1;
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+      .attr('aria-label', 'Weekly mentions for ' + series.map((x) => x.product).join(', '));
+    el.replaceChildren(svg.node());
+    const y = d3.scaleLinear().domain([0, ymax]).nice().range([H - 28, 10]);
+    const yAxis = svg.append('g').call(d3.axisLeft(y).ticks(Math.min(5, ymax)).tickFormat(d3.format('d')).tickSize(0));
+    const left = Math.ceil(d3.max(yAxis.selectAll('text').nodes(), (n) => n.getComputedTextLength()) || 12) + 10;
+    const x = d3.scaleUtc().domain(d3.extent(weeks)).range([left + 44, W - 44]);  // end tick labels are centered, leave half a label
+    if (weeks.length === 1) x.domain([d3.utcDay.offset(weeks[0], -7), d3.utcDay.offset(weeks[0], 7)]);
+    yAxis.attr('transform', `translate(${left},0)`).call((g) => g.select('.domain').remove());
+    svg.insert('g', ':first-child').selectAll('line').data(y.ticks(Math.min(5, ymax))).join('line')
+      .attr('x1', left).attr('x2', W).attr('y1', y).attr('y2', y).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').attr('transform', `translate(0,${H - 28})`)
+      .call(d3.axisBottom(x).tickValues(weeks).tickFormat((d) => 'Wk of ' + fmtDay(d)).tickSize(0).tickPadding(8))
+      .call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)'));
+    const line = d3.line().x((p) => x(p.week)).y((p) => y(p.mentions));
+    const t = tip(el);
+    for (const sr of series) {
+      svg.append('path').attr('d', line(sr.points)).attr('fill', 'none').style('stroke', sr.color).attr('stroke-width', 2);
+      svg.append('g').selectAll('circle').data(sr.points).join('circle')
+        .attr('cx', (p) => x(p.week)).attr('cy', (p) => y(p.mentions)).attr('r', 4).style('fill', sr.color)
+        .attr('tabindex', 0)
+        .on('pointerenter focus', (ev, p) => placeTip(el, t, x(p.week), y(p.mentions),
+          [sr.product, 'Week of ' + fmtDay(p.week) + ': ' + fmtInt(p.mentions) + ' mentions']))
+        .on('pointerleave blur', () => { t.hidden = true; });
+    }
+    el.append(t);
+  });
+
+  function collectionData(rows) {
+    const days = [...new Set(rows.map((r) => r.date))].sort();
+    const sources = [...new Set(rows.map((r) => r.source))];
+    const byDay = days.map((d) => { const o = { date: d }; for (const s of sources) o[s] = 0; return o; });
+    const idx = new Map(days.map((d, i) => [d, i]));
+    for (const r of rows) byDay[idx.get(r.date)][r.source] += +r.rows;
+    return { days, sources, byDay };
+  }
+
+  dash.draw('collection-legend', (el) => {
+    const s = dash.data('collection');
+    if (s.status !== 'ok') { el.replaceChildren(); return; }
+    const { sources } = collectionData(s.data);
+    legend(el, sources.map((src, i) => [SOURCE_NAMES[src] || src, dash.colors[i % dash.colors.length]]));
+  });
+
+  dash.draw('collection-chart', (el) => {
+    const s = dash.data('collection');
+    if (s.status === 'error') return failed(el, 'the collection log');
+    if (s.status !== 'ok' || !s.data.length) { el.replaceChildren(); return; }
+    const { days, sources, byDay } = collectionData(s.data);
+    const W = el.clientWidth || 600, H = 240;
+    const stack = d3.stack().keys(sources)(byDay);
+    const ymax = d3.max(byDay, (d) => d3.sum(sources, (k) => d[k])) || 1;
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+      .attr('aria-label', 'Rows collected per day by source, ' + days.length + ' days');
+    el.replaceChildren(svg.node());
+    const y = d3.scaleLinear().domain([0, ymax]).nice().range([H - 28, 10]);
+    const yAxis = svg.append('g').call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('~s')).tickSize(0));
+    const left = Math.ceil(d3.max(yAxis.selectAll('text').nodes(), (n) => n.getComputedTextLength()) || 20) + 10;
+    yAxis.attr('transform', `translate(${left},0)`).call((g) => g.select('.domain').remove());
+    const x = d3.scaleBand().domain(days).range([left + 4, W]).padding(0.25);
+    svg.insert('g', ':first-child').selectAll('line').data(y.ticks(4)).join('line')
+      .attr('x1', left).attr('x2', W).attr('y1', y).attr('y2', y).style('stroke', 'var(--cds-chart-grid)');
+    const every = Math.max(1, Math.ceil(days.length / Math.max(2, Math.floor((W - left) / 70))));
+    svg.append('g').attr('transform', `translate(0,${H - 28})`)
+      .call(d3.axisBottom(x).tickValues(days.filter((_, i) => i % every === 0)).tickFormat((d) => fmtDay(parseDay(d))).tickSize(0).tickPadding(8))
+      .call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)'));
+    const t = tip(el);
+    stack.forEach((layer, i) => {
+      svg.append('g').style('fill', dash.colors[i % dash.colors.length]).selectAll('rect').data(layer).join('rect')
+        .attr('x', (d) => x(d.data.date)).attr('width', x.bandwidth())
+        .attr('y', (d) => y(d[1])).attr('height', (d) => Math.max(0, y(d[0]) - y(d[1])));
+    });
+    svg.append('g').selectAll('rect').data(byDay).join('rect')
+      .attr('x', (d) => x(d.date)).attr('width', x.bandwidth()).attr('y', 10).attr('height', H - 38)
+      .attr('fill', 'transparent').attr('tabindex', 0)
+      .on('pointerenter focus', (ev, d) => placeTip(el, t, x(d.date) + x.bandwidth() / 2, y(d3.sum(sources, (k) => d[k])),
+        [fmtDay(parseDay(d.date)), ...sources.map((k) => (SOURCE_NAMES[k] || k) + ': ' + fmtInt(d[k]))]))
+      .on('pointerleave blur', () => { t.hidden = true; });
+    el.append(t);
+  });
+})();
+</script>

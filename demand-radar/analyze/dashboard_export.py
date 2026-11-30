@@ -88,12 +88,15 @@ def build(results: Path, signals_dir: Path, runs_log: Path, top_popular: int = 1
                         "local": sum(p["geo"] in ("calgary", "alberta") for p in ps),
                         "scored": key in titles})
 
+    days_all = [d for d in (_day(p.get("posted_at") or by_id.get(p["signal_id"], {}).get("posted_at")) for p in pains) if d]
+    cutoff = _week(max(days_all)) if days_all else None
     trend = []
     for row in popular[:top_trend]:
         weeks = Counter()
         for p in groups[row["cluster"]]:
             day = _day((p.get("posted_at") or by_id.get(p["signal_id"], {}).get("posted_at")))
-            if day:
+            # last 8 weeks only: Stack Exchange questions can be months old
+            if day and (datetime.strptime(cutoff, "%Y-%m-%d") - datetime.strptime(_week(day), "%Y-%m-%d")).days < 56:
                 weeks[_week(day)] += 1
         trend += [{"week": w, "product": row["product"], "cluster": row["cluster"], "mentions": n}
                   for w, n in sorted(weeks.items())]
@@ -107,7 +110,8 @@ def build(results: Path, signals_dir: Path, runs_log: Path, top_popular: int = 1
     collection_rows = [{"date": d, "source": s, "rows": n} for (d, s), n in sorted(collection.items())]
 
     days = sorted({r["date"] for r in collection_rows})
-    posted = sorted(d for d in (_day(s.get("posted_at")) for s in signals) if d)
+    # Stack Exchange is searched a year back, so the posting window is taken from the daily sources
+    posted = sorted(d for d in (_day(s.get("posted_at")) for s in signals if not s["source"].startswith("stackexchange")) if d)
     summary = [{
         "signals": len(signals), "buying_needs": len(pains), "categories": len(groups),
         "first_post": posted[0] if posted else None, "last_post": posted[-1] if posted else None,
