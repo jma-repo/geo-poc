@@ -125,3 +125,17 @@ def test_load_signals_dedupes_overlapping_days(tmp_path):
     f.write_text(json.dumps(day1) + "\n" + json.dumps(day2) + "\n")
     (sig,) = pipeline.load_signals(f)
     assert sig["body"] == "edited"
+
+
+def test_extract_splits_a_truncated_batch_and_retries_each_half():
+    signals = [{"signal_id": i, "source": "reddit", "title": "t", "body": "b"} for i in range(4)]
+    fake = FakeLLM(RuntimeError("DeepSeek output truncated at max_tokens"),
+                   {"items": [pain(0, "boots"), pain(1, "boots")]},
+                   RuntimeError("DeepSeek output truncated at max_tokens"),
+                   {"items": [pain(2, "toys")]}, {"items": [pain(3, "toys")]})
+    pains, errors = pipeline.extract(fake, signals, batch=4, workers=1)
+    assert sorted(p["signal_id"] for p in pains) == [0, 1, 2, 3]
+    assert errors == []
+    single = FakeLLM(RuntimeError("DeepSeek output truncated at max_tokens"))
+    _, errors = pipeline.extract(single, signals[:1], batch=1, workers=1)
+    assert errors == ["batch 0-0: RuntimeError: DeepSeek output truncated at max_tokens"]

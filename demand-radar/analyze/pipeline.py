@@ -112,16 +112,20 @@ def extract(llm: LLM, signals: list[dict], batch: int = 20, workers: int = 8) ->
         ids = {s["signal_id"] for s in chunk}
         try:
             out = llm.json(system, "Signals:\n" + json.dumps(payload, ensure_ascii=False), PainBatch)
-        except Exception as e:  # keep going; report the failed batch
-            return [], f"batch {min(ids)}-{max(ids)}: {type(e).__name__}: {str(e)[:200]}"
-        return [p.model_dump() for p in out.items if p.signal_id in ids and p.is_demand and p.pain.strip()], None
+        except Exception as e:
+            if "truncated" in str(e) and len(chunk) > 1:
+                # A long batch can overflow the output limit: split it and try each half.
+                half = len(chunk) // 2
+                (a, ea), (b, eb) = one(chunk[:half]), one(chunk[half:])
+                return a + b, ea + eb
+            return [], [f"batch {min(ids)}-{max(ids)}: {type(e).__name__}: {str(e)[:200]}"]  # keep going
+        return [p.model_dump() for p in out.items if p.signal_id in ids and p.is_demand and p.pain.strip()], []
 
     pains, errors = [], []
     with ThreadPoolExecutor(workers) as pool:
-        for got, err in pool.map(one, chunks):
+        for got, errs in pool.map(one, chunks):
             pains += got
-            if err:
-                errors.append(err)
+            errors += errs
     for p in pains:
         p["cluster_key"] = re.sub(r"[^a-z0-9]+", "-", p["cluster_key"].lower()).strip("-")
     return [p for p in pains if p["cluster_key"]], errors
